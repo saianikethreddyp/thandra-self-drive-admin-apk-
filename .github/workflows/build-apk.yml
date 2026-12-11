@@ -1,0 +1,49 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Write config.js from the ADMIN_CONFIG_JS secret
+        env:
+          ADMIN_CONFIG_JS: ${{ secrets.ADMIN_CONFIG_JS }}
+        run: |
+          if [ -z "$ADMIN_CONFIG_JS" ]; then
+            echo "::error::Add the repository secret ADMIN_CONFIG_JS (the full contents of config.js)."
+            exit 1
+          fi
+          printf '%s\n' "$ADMIN_CONFIG_JS" > config.js
+
+      - run: npm ci
+
+      - name: Build APK
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          npm run apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thandra-admin-apk
+          path: thandra-admin.apk
+          retention-days: 30

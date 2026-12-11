@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thandra Admin</title>
+<style>
+  :root {
+    --bg: #F8FAFC; --card: #FFFFFF; --border: #E2E8F0; --text: #0F172A; --muted: #64748B;
+    --primary: #1E3A8A; --primary-bg: #EFF6FF; --red: #DC2626; --red-bg: #FEF2F2;
+    --green: #059669; --green-bg: #ECFDF5; --amber: #B45309; --amber-bg: #FFFBEB;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 8px 14px; cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.danger { background: var(--red); border-color: var(--red); color: #fff; }
+  button.ghost-danger { color: var(--red); border-color: #FECACA; background: var(--card); }
+  button.small { padding: 5px 10px; font-size: 13px; }
+  input, select { font: inherit; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+  label { font-size: 12px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }
+  .hidden { display: none !important; }
+  /* Keep content clear of the phone status bar and gesture bar in the Android app (0 in browsers). */
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  /* Layout */
+  .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  nav { background: var(--card); border-right: 1px solid var(--border); padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
+  nav .brand { font-weight: 800; font-size: 17px; padding: 4px 10px 18px; }
+  nav .brand small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+  nav button { text-align: left; border: none; background: none; padding: 10px; display: flex; align-items: center; gap: 8px; }
+  nav button.active { background: var(--primary-bg); color: var(--primary); }
+  nav .count { margin-left: auto; font-size: 12px; background: var(--border); border-radius: 10px; padding: 0 7px; }
+  nav .count.alert { background: var(--red); color: #fff; }
+  nav .bottom { margin-top: auto; }
+  main { padding: 24px 28px; min-width: 0; }
+  h2 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: var(--muted); margin-bottom: 18px; }
+
+  /* Login */
+  .login { max-width: 360px; margin: 100px auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
+  .login input { width: 100%; margin-bottom: 14px; }
+  .error { background: var(--red-bg); color: var(--red); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; white-space: pre-wrap; }
+  .notice { background: var(--amber-bg); color: var(--amber); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
+
+  /* Cards, tables, chips */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+  .toolbar .grow { flex: 1; min-width: 220px; }
+  .toolbar .grow input { width: 100%; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { border-radius: 20px; padding: 6px 14px; font-size: 13px; }
+  .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); }
+  .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: auto; }
+  th { text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable:hover { background: var(--bg); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .badge { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+  .badge.hub { background: #E0F2FE; color: #0284C7; text-transform: uppercase; font-size: 11px; }
+  .badge.due { background: var(--amber-bg); color: var(--amber); }
+  .badge.overdue { background: var(--red-bg); color: var(--red); }
+  .badge.done { background: var(--green-bg); color: var(--green); }
+  .badge.off { background: var(--border); color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .phone { font-size: 17px; font-weight: 700; }
+  .actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tabs button.active { background: var(--text); border-color: var(--text); color: #fff; }
+
+  /* Drawer (booking details) */
+  .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; justify-content: flex-end; z-index: 10; }
+  .drawer { width: min(520px, 100%); background: var(--card); height: 100%; overflow: auto; padding: 24px; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 8px 12px; background: var(--bg); border-radius: 12px; padding: 16px; margin: 14px 0; }
+  .kv dt { color: var(--muted); font-size: 13px; }
+  .kv dd { margin: 0; font-weight: 600; word-break: break-word; }
+  .contact { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .contact:last-child { border-bottom: none; }
+
+  /* Ads */
+  .ad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ad-form .full { grid-column: 1 / -1; }
+  .ad-form input { width: 100%; }
+  .drop { border: 2px dashed var(--border); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; color: var(--primary); font-weight: 600; }
+  .drop img { max-height: 160px; max-width: 100%; border-radius: 8px; display: block; margin: 0 auto 8px; }
+  .ad-item { display: flex; gap: 14px; align-items: center; }
+  .ad-item img { width: 96px; height: 64px; object-fit: cover; border-radius: 8px; background: var(--border); }
+  .ad-item .info { flex: 1; min-width: 0; }
+  .ad-item .info a { color: var(--primary); word-break: break-all; }
+  .dot { width: 10px; height: 10px; border-radius: 5px; display: inline-block; margin-right: 6px; }
+
+  @media (max-width: 760px) {
+    .shell { grid-template-columns: 1fr; }
+    nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
+    nav .brand { width: 100%; padding-bottom: 8px; }
+    nav .bottom { margin-top: 0; }
+    .ad-form { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PIN LOCK -->
+<section id="loginView" class="login hidden">
+  <h2>Thandra Admin</h2>
+  <p class="sub">Enter the admin PIN to continue.</p>
+  <div id="loginError" class="error hidden"></div>
+  <form id="loginForm">
+    <label for="pin">Admin PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
+    <button class="primary" type="submit" style="width:100%">Unlock</button>
+  </form>
+</section>
+
+<!-- PANEL -->
+<div id="appView" class="shell hidden">
+  <nav>
+    <div class="brand">Thandra Admin<small>Self Drive Cars</small></div>
+    <button data-page="bookings" class="active">Bookings <span class="count" id="nav-bookings">0</span></button>
+    <button data-page="ads">Ads <span class="count" id="nav-ads">0</span></button>
+    <button data-page="deletions">Deletion Requests <span class="count" id="nav-deletions">0</span></button>
+    <div class="bottom"><button id="lockBtn">Lock</button></div>
+  </nav>
+
+  <main>
+    <div id="accessNotice" class="notice hidden"></div>
+
+    <!-- BOOKINGS -->
+    <section id="page-bookings">
+      <h2>Bookings</h2>
+      <div class="sub" id="bookingsSub"></div>
+      <div class="chips" id="hubChips"></div>
+      <div class="toolbar">
+        <div class="grow">
+          <label for="bookingSearch">Search</label>
+          <input id="bookingSearch" placeholder="Car plate, phone or name">
+        </div>
+        <div>
+          <label for="bookingDate">Trip start date</label>
+          <input id="bookingDate" type="date">
+        </div>
+        <button id="clearFilters">Clear filters</button>
+      </div>
+      <div id="bookingsTable"></div>
+    </section>
+
+    <!-- ADS -->
+    <section id="page-ads" class="hidden">
+      <h2>Ads</h2>
+      <div class="sub">Ads shown to customers in the app before booking.</div>
+      <div id="imgbbNotice" class="notice hidden">
+        No ImgBB API key is set, so new ads can't be uploaded. Get a free key at https://api.imgbb.com/ and put it in <b>imgbbApiKey</b> in config.js, then reload.
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Create new ad</h3>
+        <div class="ad-form">
+          <div class="full">
+            <div class="drop" id="adDrop">
+              <div id="adPreview"></div>
+              <span id="adDropText">Select ad image · recommended 16:9 or 1:1</span>
+            </div>
+            <input type="file" id="adFile" accept="image/*" class="hidden">
+          </div>
+          <div class="full">
+            <label for="adUrl">Target URL (optional)</label>
+            <input id="adUrl" placeholder="https://...">
+          </div>
+          <div class="full">
+            <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)">
+              <input type="checkbox" id="adUnlimited" checked style="width:auto"> Unlimited time (always active)
+            </label>
+          </div>
+          <div id="adStartWrap" class="hidden">
+            <label for="adStart">Start date</label>
+            <input id="adStart" type="date">
+          </div>
+          <div id="adEndWrap" class="hidden">
+            <label for="adEnd">End date</label>
+            <input id="adEnd" type="date">
+          </div>
+          <div class="full"><button class="primary" id="adUploadBtn">Upload ad</button></div>
+        </div>
+      </div>
+      <h3>Manage ads</h3>
+      <div id="adsList"></div>
+    </section>
+
+    <!-- DELETION REQUESTS -->
+    <section id="page-deletions" class="hidden">
+      <h2>Data Deletion Requests</h2>
+      <div class="sub">Requests from the app's "Delete My Data" form. Must be completed within 7 business days.</div>
+      <div class="tabs">
+        <button data-dtab="pending" class="active">Pending <span id="dcount-pending">0</span></button>
+        <button data-dtab="completed">Completed <span id="dcount-completed">0</span></button>
+        <button data-dtab="rejected">Rejected <span id="dcount-rejected">0</span></button>
+      </div>
+      <div id="deletionList"></div>
+    </section>
+  </main>
+</div>
+
+<!-- BOOKING DETAILS DRAWER -->
+<div id="drawer" class="overlay hidden"><div class="drawer" id="drawerBody"></div></div>
+
+<script type="module">
+import { firebaseConfig, imgbbApiKey } from './config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+import { getFirestore, collection, onSnapshot, doc, getDoc, addDoc, deleteDoc, updateDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const ADMIN_NAME = 'admin (PIN)';
+const DEFAULT_HUBS = ['Madhapur', 'Dilshuknagar', 'B.N reddy nagar', 'JNTU'];
+const $ = (id) => document.getElementById(id);
+const state = {
+  page: 'bookings', bookings: [], ads: [], requests: [], unsubs: [],
+  hub: 'All', search: '', date: '', dtab: 'pending', busy: new Set(),
+  openBookingId: null, contactSearch: '', adFile: null,
+};
+
+/* ---------- helpers ---------- */
+function el(tag, attrs = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return n;
+}
+const toDate = (v) => { if (!v) return null; const d = new Date(v); return isNaN(d) ? null : d; };
+const fmtDate = (v) => { const d = toDate(v); return d ? d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'; };
+const fmtTime = (v) => { const d = toDate(v); return d ? d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''; };
+const fmtDateTime = (v) => { const d = toDate(v); return d ? d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; };
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Same rule as the app: keep digits, drop a leading 91 / 0, expect 10 digits.
+function normalizePhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d;
+}
+// The app promises deletion within 7 business days (Mon to Fri).
+function dueDate(iso) {
+  const d = new Date(iso);
+  let added = 0;
+  while (added < 7) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) added++; }
+  return d;
+}
+function showAccessError(err) {
+  const box = $('accessNotice');
+  box.textContent = err?.code === 'permission-denied'
+    ? 'Firestore refused access (permission-denied). Your Firestore rules block this data without a Firebase login.'
+    : 'Could not load data: ' + (err?.message || err);
+  box.classList.remove('hidden');
+}
+
+/* ---------- navigation ---------- */
+function showPage(page) {
+  state.page = page;
+  document.querySelectorAll('nav button[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
+  for (const p of ['bookings', 'ads', 'deletions']) $('page-' + p).classList.toggle('hidden', p !== page);
+}
+document.querySelectorAll('nav button[data-page]').forEach((b) => b.addEventListener('click', () => showPage(b.dataset.page)));
+
+function renderAll() {
+  renderBookings();
+  renderAds();
+  renderDeletions();
+  renderDrawer();
+  $('nav-bookings').textContent = state.bookings.length;
+  $('nav-ads').textContent = state.ads.length;
+  const pending = state.requests.filter((r) => (r.status || 'pending') === 'pending');
+  const nav = $('nav-deletions');
+  nav.textContent = pending.length;
+  nav.classList.toggle('alert', pending.some((r) => dueDate(r.createdAt) < new Date()));
+}
+
+/* ---------- bookings ---------- */
+function filteredBookings() {
+  const q = state.search.trim().toLowerCase();
+  const qDigits = normalizePhone(q);
+  return state.bookings.filter((b) => {
+    const f = b.form || {};
+    if (state.hub !== 'All' && b.branch !== state.hub) return false;
+    if (state.date) { const d = toDate(f.startDate); if (!d || ymd(d) !== state.date) return false; }
+    if (!q) return true;
+    return String(f.carPlate || '').toLowerCase().includes(q)
+      || String(f.fullName || '').toLowerCase().includes(q)
+      || (qDigits && normalizePhone(f.phone).includes(qDigits));
+  });
+}
+
+function renderBookings() {
+  const hubs = [...new Set([...DEFAULT_HUBS, ...state.bookings.map((b) => b.branch).filter(Boolean)])];
+  const chips = $('hubChips');
+  chips.replaceChildren(...['All', ...hubs].map((h) => el('button', {
+    class: 'chip' + (state.hub === h ? ' active' : ''), onclick: () => { state.hub = h; renderBookings(); },
+  }, h)));
+
+  const rows = filteredBookings();
+  $('bookingsSub').textContent = `${rows.length} of ${state.bookings.length} bookings`;
+  const wrap = $('bookingsTable');
+  if (rows.length === 0) { wrap.replaceChildren(el('div', { class: 'card empty' }, 'No bookings found.')); return; }
+
+  wrap.replaceChildren(el('div', { class: 'table-wrap' }, el('table', {},
+    el('thead', {}, el('tr', {}, ['Customer', 'Hub', 'Vehicle', 'Trip', 'Booked', ''].map((h) => el('th', {}, h)))),
+    el('tbody', {}, rows.map((b) => {
+      const f = b.form || {};
+      return el('tr', { class: 'clickable', onclick: () => openBooking(b.id) },
+        el('td', {}, el('div', { style: 'font-weight:700' }, f.fullName || '—'), el('div', { class: 'muted' }, f.phone || '')),
+        el('td', {}, b.branch ? el('span', { class: 'badge hub' }, b.branch) : '—'),
+        el('td', {}, el('div', { style: 'font-weight:600' }, f.carName || '—'), el('div', { class: 'muted' }, f.carPlate || '')),
+        el('td', {}, el('div', {}, `${fmtDate(f.startDate)} ${fmtTime(f.startTime)}`), el('div', { class: 'muted' }, `to ${fmtDate(f.endDate)} ${fmtTime(f.endTime)}`)),
+        el('td', { class: 'muted' }, fmtDate(b.createdAt)),
+        el('td', {}, el('button', { class: 'small ghost-danger', onclick: (e) => { e.stopPropagation(); deleteBooking(b); } }, 'Delete')),
+      );
+    })),
+  )));
+}
+
+async function deleteBooking(b) {
+  if (!confirm(`Permanently delete the booking for ${b.form?.fullName || 'this customer'} (${b.form?.carPlate || 'no plate'})?\n\nThis cannot be undone.`)) return;
+  try {
+    await deleteDoc(doc(db, 'bookings', b.id));
+    if (state.openBookingId === b.id) closeDrawer();
+  } catch (e) { alert('Failed to delete booking: ' + (e?.message || e)); }
+}
+
+$('bookingSearch').addEventListener('input', (e) => { state.search = e.target.value; renderBookings(); });
+$('bookingDate').addEventListener('change', (e) => { state.date = e.target.value; renderBookings(); });
+$('clearFilters').addEventListener('click', () => {
+  state.hub = 'All'; state.search = ''; state.date = '';
+  $('bookingSearch').value = ''; $('bookingDate').value = '';
+  renderBookings();
+});
+
+/* ---------- booking details drawer ---------- */
+function openBooking(id) { state.openBookingId = id; state.contactSearch = ''; renderDrawer(); }
+function closeDrawer() { state.openBookingId = null; renderDrawer(); }
+$('drawer').addEventListener('click', (e) => { if (e.target.id === 'drawer') closeDrawer(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.openBookingId) closeDrawer(); });
+
+function renderDrawer() {
+  const b = state.bookings.find((x) => x.id === state.openBookingId);
+  $('drawer').classList.toggle('hidden', !b);
+  if (!b) return;
+  const f = b.form || {};
+  const contacts = Array.isArray(b.deviceContacts) ? b.deviceContacts : [];
+  const field = (k, v) => [el('dt', {}, k), el('dd', {}, v || '—')];
+  const search = el('input', { placeholder: 'Search contacts by name or number', style: 'width:100%;margin:8px 0', value: state.contactSearch });
+  search.addEventListener('input', (e) => { state.contactSearch = e.target.value; renderContactList(); });
+  const list = el('div', {});
+  function renderContactList() {
+    const qq = state.contactSearch.trim().toLowerCase();
+    const items = contacts.filter((c) => !qq
+      || String(c.name || '').toLowerCase().includes(qq)
+      || (c.phoneNumbers || []).some((p) => String(p.number || '').includes(qq)));
+    list.replaceChildren(...(items.length ? items.map((c) => el('div', { class: 'contact' },
+      el('div', { style: 'font-weight:600' }, c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || '(no name)'),
+      ...(c.phoneNumbers || []).map((p) => el('div', { class: 'muted' }, p.number)),
+    )) : [el('div', { class: 'muted', style: 'padding:8px 0' }, contacts.length ? 'No matching contacts.' : 'No contacts uploaded with this booking.')]));
+  }
+  renderContactList();
+
+  $('drawerBody').replaceChildren(
+    el('div', { class: 'row' },
+      el('h2', { style: 'margin:0' }, 'Booking Verification'),
+      el('span', { class: 'spacer' }),
+      el('button', { onclick: closeDrawer }, 'Close'),
+    ),
+    el('dl', { class: 'kv' },
+      field('Full name', f.fullName), field('Phone', f.phone), field('Aadhaar', f.aadhar),
+      field('Driving licence', f.license), field('Address', f.address), field('Hub', b.branch),
+      field('Vehicle', [f.carName, f.carPlate && `(${f.carPlate})`].filter(Boolean).join(' ')),
+      field('From', f.fromDest), field('To', f.toDest),
+      field('Trip start', `${fmtDate(f.startDate)} ${fmtTime(f.startTime)}`),
+      field('Trip end', `${fmtDate(f.endDate)} ${fmtTime(f.endTime)}`),
+      field('Emergency reference', f.emergencyContact || 'Direct Contact'),
+      field('Booked at', fmtDateTime(b.createdAt)),
+    ),
+    el('h3', { style: 'margin-bottom:0' }, `Emergency Directory (${contacts.length})`),
+    search,
+    list,
+    el('div', { class: 'actions' }, el('button', { class: 'danger', onclick: () => deleteBooking(b) }, 'Delete booking')),
+  );
+}
+
+/* ---------- ads ---------- */
+function renderAds() {
+  $('imgbbNotice').classList.toggle('hidden', !!imgbbApiKey);
+  const list = $('adsList');
+  if (state.ads.length === 0) { list.replaceChildren(el('div', { class: 'card empty' }, 'No ads configured.')); return; }
+  const sorted = [...state.ads].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  list.replaceChildren(...sorted.map((ad) => el('div', { class: 'card ad-item' },
+    el('img', { src: ad.imageUrl, alt: 'Ad image', loading: 'lazy' }),
+    el('div', { class: 'info' },
+      ad.targetUrl ? el('a', { href: ad.targetUrl, target: '_blank', rel: 'noopener noreferrer' }, ad.targetUrl) : el('div', { class: 'muted' }, 'No link'),
+      el('div', { class: 'muted' }, ad.isUnlimited ? 'Unlimited time' : `${fmtDate(ad.startTime)} – ${fmtDate(ad.endTime)}`),
+    ),
+    el('button', { class: 'small', onclick: () => toggleAd(ad) },
+      el('span', { class: 'dot', style: `background:${ad.isActive ? 'var(--green)' : 'var(--muted)'}` }), ad.isActive ? 'Active' : 'Disabled'),
+    el('button', { class: 'small ghost-danger', onclick: () => deleteAd(ad) }, 'Delete'),
+  )));
+}
+
+async function toggleAd(ad) {
+  try { await updateDoc(doc(db, 'ads', ad.id), { isActive: !ad.isActive }); }
+  catch (e) { alert('Failed to update ad status: ' + (e?.message || e)); }
+}
+async function deleteAd(ad) {
+  if (!confirm('Delete this ad? It will stop showing in the app.')) return;
+  try { await deleteDoc(doc(db, 'ads', ad.id)); }
+  catch (e) { alert('Failed to delete ad: ' + (e?.message || e)); }
+}
+
+$('adDrop').addEventListener('click', () => $('adFile').click());
+$('adFile').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  state.adFile = file || null;
+  $('adPreview').replaceChildren(...(file ? [el('img', { src: URL.createObjectURL(file), alt: 'Selected ad' })] : []));
+  $('adDropText').textContent = file ? `${file.name} · click to change` : 'Select ad image · recommended 16:9 or 1:1';
+});
+$('adUnlimited').addEventListener('change', (e) => {
+  $('adStartWrap').classList.toggle('hidden', e.target.checked);
+  $('adEndWrap').classList.toggle('hidden', e.target.checked);
+});
+(() => { const t = new Date(); $('adStart').value = ymd(t); t.setDate(t.getDate() + 1); $('adEnd').value = ymd(t); })();
+
+$('adUploadBtn').addEventListener('click', async () => {
+  if (!imgbbApiKey) return alert('Set imgbbApiKey in config.js first.');
+  if (!state.adFile) return alert('Please select an image.');
+  const unlimited = $('adUnlimited').checked;
+  let start = null, end = null;
+  if (!unlimited) {
+    start = new Date($('adStart').value + 'T00:00:00');
+    end = new Date($('adEnd').value + 'T23:59:59');
+    if (isNaN(start) || isNaN(end)) return alert('Choose a start and end date.');
+    if (start >= end) return alert('End date must be after start date.');
+  }
+  const btn = $('adUploadBtn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+  try {
+    const form = new FormData();
+    form.append('image', state.adFile);
+    const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(imgbbApiKey)}`, { method: 'POST', body: form });
+    const result = await res.json();
+    if (!result.success) throw new Error('ImgBB upload failed: ' + (result.error?.message || res.status));
+    await addDoc(collection(db, 'ads'), {
+      imageUrl: result.data.url,
+      targetUrl: $('adUrl').value.trim(),
+      isUnlimited: unlimited,
+      isActive: true,
+      startTime: unlimited ? null : start.toISOString(),
+      endTime: unlimited ? null : end.toISOString(),
+      createdAt: new Date().toISOString(),
+      storagePath: result.data.delete_url,
+    });
+    state.adFile = null; $('adFile').value = ''; $('adUrl').value = '';
+    $('adPreview').replaceChildren(); $('adDropText').textContent = 'Select ad image · recommended 16:9 or 1:1';
+    alert('Ad uploaded successfully.');
+  } catch (e) {
+    alert('Upload failed: ' + (e?.message || e));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Upload ad';
+  }
+});
+
+/* ---------- deletion requests ---------- */
+const matchingBookings = (req) => state.bookings.filter((b) => normalizePhone(b.form?.phone) === req.phone);
+
+document.querySelectorAll('.tabs button[data-dtab]').forEach((btn) => btn.addEventListener('click', () => {
+  state.dtab = btn.dataset.dtab;
+  document.querySelectorAll('.tabs button[data-dtab]').forEach((b) => b.classList.toggle('active', b === btn));
+  renderDeletions();
+}));
+
+function renderDeletions() {
+  const by = { pending: [], completed: [], rejected: [] };
+  for (const r of state.requests) (by[r.status] || by.pending).push(r);
+  by.pending.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  for (const k of ['completed', 'rejected']) by[k].sort((a, b) => String(b.closedAt || b.createdAt).localeCompare(String(a.closedAt || a.createdAt)));
+  for (const k of Object.keys(by)) $('dcount-' + k).textContent = by[k].length;
+  const items = by[state.dtab];
+  const list = $('deletionList');
+  if (items.length === 0) { list.replaceChildren(el('div', { class: 'card empty' }, state.dtab === 'pending' ? 'No pending deletion requests.' : 'Nothing here yet.')); return; }
+  list.replaceChildren(...items.map((r) => state.dtab === 'pending' ? pendingCard(r) : closedCard(r)));
+}
+
+function pendingCard(r) {
+  const matches = matchingBookings(r);
+  const due = dueDate(r.createdAt);
+  const overdue = due < new Date();
+  const busy = state.busy.has(r.id);
+  const contactsTotal = matches.reduce((n, b) => n + (Array.isArray(b.deviceContacts) ? b.deviceContacts.length : 0), 0);
+  const mask = (a) => { const d = String(a || '').replace(/\D/g, ''); return d ? 'XXXX XXXX ' + d.slice(-4) : '—'; };
+
+  const card = el('div', { class: 'card' },
+    el('div', { class: 'row' },
+      el('span', { class: 'phone' }, r.phone),
+      el('span', { class: 'muted' }, r.fullName ? `· ${r.fullName}` : '· no name given'),
+      el('span', { class: 'spacer' }),
+      el('span', { class: 'badge ' + (overdue ? 'overdue' : 'due') }, (overdue ? 'Overdue since ' : 'Delete by ') + fmtDate(due)),
+    ),
+    el('div', { class: 'muted', style: 'margin-top:4px' },
+      `Requested ${fmtDateTime(r.createdAt)} · ${r.platform || 'unknown'} · ${matches.length} matching booking(s), ${contactsTotal} uploaded contact(s)`),
+  );
+  if (matches.length) {
+    card.append(el('div', { class: 'table-wrap', style: 'margin-top:12px' }, el('table', {},
+      el('thead', {}, el('tr', {}, ['Name on booking', 'Phone as typed', 'Hub', 'Car', 'Trip start', 'Aadhaar', 'Contacts'].map((h) => el('th', {}, h)))),
+      el('tbody', {}, matches.map((b) => el('tr', { class: 'clickable', onclick: () => openBooking(b.id) },
+        el('td', {}, b.form?.fullName || '—'), el('td', {}, b.form?.phone || '—'), el('td', {}, b.branch || '—'),
+        el('td', {}, [b.form?.carName, b.form?.carPlate].filter(Boolean).join(' · ') || '—'),
+        el('td', {}, fmtDate(b.form?.startDate)), el('td', {}, mask(b.form?.aadhar)),
+        el('td', {}, Array.isArray(b.deviceContacts) ? b.deviceContacts.length : 0),
+      ))),
+    )));
+  }
+  card.append(el('div', { class: 'actions' },
+    matches.length
+      ? el('button', { class: 'danger', disabled: busy, onclick: () => completeRequest(r) }, busy ? 'Deleting…' : `Delete ${matches.length} booking(s) & mark completed`)
+      : el('button', { class: 'primary', disabled: busy, onclick: () => completeRequest(r) }, 'No data found · mark completed'),
+    el('button', { disabled: busy, onclick: () => rejectRequest(r) }, 'Reject'),
+  ));
+  return card;
+}
+
+function closedCard(r) {
+  const done = r.status === 'completed';
+  return el('div', { class: 'card' },
+    el('div', { class: 'row' },
+      el('span', { class: 'phone' }, r.phone),
+      el('span', { class: 'muted' }, r.fullName ? `· ${r.fullName}` : ''),
+      el('span', { class: 'spacer' }),
+      el('span', { class: 'badge ' + (done ? 'done' : 'off') }, done ? 'Completed' : 'Rejected'),
+    ),
+    el('div', { class: 'muted', style: 'margin-top:4px' },
+      `Requested ${fmtDateTime(r.createdAt)} · closed ${fmtDateTime(r.closedAt)} by ${r.closedBy || '—'}`,
+      done ? ` · ${r.deletedBookings ?? 0} booking(s) deleted` : '',
+      !done && r.rejectReason ? ` · reason: ${r.rejectReason}` : ''),
+  );
+}
+
+async function completeRequest(r) {
+  const matches = matchingBookings(r);
+  const msg = matches.length
+    ? `Permanently delete ${matches.length} booking(s) for ${r.phone}, including Aadhaar, licence, address and uploaded contacts?\n\nThis cannot be undone.`
+    : `No bookings found for ${r.phone}. Mark this request as completed?`;
+  if (!confirm(msg)) return;
+  state.busy.add(r.id); renderDeletions();
+  try {
+    // One batch: the bookings are deleted and the request is closed together, or nothing changes.
+    const batch = writeBatch(db);
+    for (const b of matches) batch.delete(doc(db, 'bookings', b.id));
+    batch.update(doc(db, 'deletion_requests', r.id), {
+      status: 'completed', closedAt: new Date().toISOString(), closedBy: ADMIN_NAME,
+      deletedBookings: matches.length, deletedBookingIds: matches.map((b) => b.id),
+    });
+    await batch.commit();
+    if (matches.some((b) => b.id === state.openBookingId)) closeDrawer();
+  } catch (e) {
+    alert('Deletion failed, nothing was changed.\n\n' + (e?.message || e));
+  } finally {
+    state.busy.delete(r.id); renderDeletions();
+  }
+}
+
+async function rejectRequest(r) {
+  const reason = prompt(`Reject the deletion request for ${r.phone}?\nEnter a reason (for example: could not verify the number):`);
+  if (reason === null) return;
+  state.busy.add(r.id); renderDeletions();
+  try {
+    await updateDoc(doc(db, 'deletion_requests', r.id), {
+      status: 'rejected', rejectReason: reason.trim(), closedAt: new Date().toISOString(), closedBy: ADMIN_NAME,
+    });
+  } catch (e) { alert('Could not reject: ' + (e?.message || e)); }
+  finally { state.busy.delete(r.id); renderDeletions(); }
+}
+
+/* ---------- live data ---------- */
+function startListening() {
+  stopListening();
+  const listen = (name, key) => state.unsubs.push(onSnapshot(collection(db, name), (snap) => {
+    state[key] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (key === 'bookings') state.bookings.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    $('accessNotice').classList.add('hidden');
+    renderAll();
+  }, showAccessError));
+  listen('bookings', 'bookings');
+  listen('ads', 'ads');
+  listen('deletion_requests', 'requests');
+}
+function stopListening() { state.unsubs.forEach((u) => u()); state.unsubs = []; }
+
+/* ---------- PIN lock ----------
+   Same PIN as the old in-app admin panel: Firestore config/admin, field "pin".
+   After 4 wrong attempts the panel locks for 15 minutes in this browser. */
+const MAX_ATTEMPTS = 4, LOCK_MS = 15 * 60 * 1000;
+const attempts = () => Number(localStorage.getItem('thandraPinAttempts') || 0);
+const lockedUntil = () => Number(localStorage.getItem('thandraPinLockedUntil') || 0);
+
+function setUnlocked(unlocked) {
+  if (unlocked) sessionStorage.setItem('thandraUnlocked', '1'); else sessionStorage.removeItem('thandraUnlocked');
+  $('loginView').classList.toggle('hidden', unlocked);
+  $('appView').classList.toggle('hidden', !unlocked);
+  if (unlocked) { startListening(); renderAll(); }
+  else { stopListening(); state.bookings = []; state.ads = []; state.requests = []; closeDrawer(); }
+}
+function loginError(msg) { $('loginError').textContent = msg; $('loginError').classList.toggle('hidden', !msg); }
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  loginError('');
+  if (Date.now() < lockedUntil()) return loginError('Too many wrong attempts. Try again after ' + new Date(lockedUntil()).toLocaleTimeString('en-IN') + '.');
+  const entered = $('pin').value.trim();
+  let actual;
+  try {
+    const snap = await getDoc(doc(db, 'config', 'admin'));
+    actual = snap.exists() ? String(snap.data().pin ?? '') : '';
+  } catch (err) { return loginError('Could not check the PIN: ' + (err?.code || err?.message || err)); }
+  if (!actual) return loginError('No PIN is set. Add a "pin" field to Firestore config/admin.');
+  $('pin').value = '';
+  if (entered === actual) {
+    localStorage.removeItem('thandraPinAttempts'); localStorage.removeItem('thandraPinLockedUntil');
+    setUnlocked(true);
+  } else {
+    const n = attempts() + 1;
+    if (n >= MAX_ATTEMPTS) {
+      localStorage.setItem('thandraPinLockedUntil', String(Date.now() + LOCK_MS));
+      localStorage.removeItem('thandraPinAttempts');
+      loginError('Wrong PIN. Locked for 15 minutes.');
+    } else {
+      localStorage.setItem('thandraPinAttempts', String(n));
+      loginError(`Wrong PIN. ${MAX_ATTEMPTS - n} attempt(s) left.`);
+    }
+  }
+});
+$('lockBtn').addEventListener('click', () => setUnlocked(false));
+
+setUnlocked(sessionStorage.getItem('thandraUnlocked') === '1');
+</script>
+</body>
+</html>

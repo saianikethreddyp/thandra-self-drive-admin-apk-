@@ -1,0 +1,8 @@
+{
+  "appId": "com.thandracars.admin",
+  "appName": "Thandra Admin",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
