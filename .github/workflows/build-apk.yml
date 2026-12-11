@@ -23,8 +23,6 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
-
       - name: Write config.js from the ADMIN_CONFIG_JS secret
         env:
           ADMIN_CONFIG_JS: ${{ secrets.ADMIN_CONFIG_JS }}
@@ -39,7 +37,7 @@ jobs:
 
       - name: Build APK
         run: |
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
           npm run apk
 
       - uses: actions/upload-artifact@v4
