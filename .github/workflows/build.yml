@@ -48,7 +48,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
 
       - name: Write config.ts from the ADMIN_CONFIG_TS secret
         env:
