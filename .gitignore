@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+*.apk
+*.ipa
+.DS_Store
+# Firebase settings and the ImgBB key
+config.ts
