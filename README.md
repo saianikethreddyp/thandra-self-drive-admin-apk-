@@ -23,13 +23,25 @@ npx expo start
 
 ## Build
 
+**GitHub Actions** (`.github/workflows/build.yml`): every push and pull request typechecks the app and bundles it for iOS and Android. Pushes to `main` (and **Run workflow**) also build an Android APK: open the repository → **Actions** → the latest run → **Artifacts** → `thandra-admin-apk`. It is signed with the debug key, which is fine for installing directly; a Play Store upload needs a release keystore. Artifacts are kept for 30 days.
+
+The APK job needs the repository secret `ADMIN_CONFIG_TS`, the full contents of `config.ts` (Settings → Secrets and variables → Actions):
+
 ```bash
-npm i -g eas-cli && eas login
-eas build -p android --profile preview   # APK you can install directly
-eas build -p ios                         # needs the Apple Developer account
+gh secret set ADMIN_CONFIG_TS < config.ts
 ```
 
-`config.ts` is git-ignored, so for EAS cloud builds either remove it from `.gitignore` locally or add it as an EAS secret file.
+Without the secret the typecheck job still passes, using `config.example.ts`. The old `ADMIN_CONFIG_JS` secret is no longer used and can be deleted.
+
+**EAS** (for iOS or a store build):
+
+```bash
+npm i -g eas-cli && eas login
+eas build -p android --profile preview
+eas build -p ios
+```
+
+`config.ts` is git-ignored, so for EAS cloud builds add it as an EAS secret file.
 
 ## Security note
 

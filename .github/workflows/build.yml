@@ -1,0 +1,78 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Typecheck and bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Use the real config if the secret exists, else the example
+        env:
+          ADMIN_CONFIG_TS: ${{ secrets.ADMIN_CONFIG_TS }}
+        run: |
+          if [ -n "$ADMIN_CONFIG_TS" ]; then printf '%s\n' "$ADMIN_CONFIG_TS" > config.ts; else cp config.example.ts config.ts; fi
+
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Bundle for iOS and Android
+        run: npx expo export --platform ios --platform android --output-dir dist
+
+  apk:
+    name: Android APK
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Write config.ts from the ADMIN_CONFIG_TS secret
+        env:
+          ADMIN_CONFIG_TS: ${{ secrets.ADMIN_CONFIG_TS }}
+        run: |
+          if [ -z "$ADMIN_CONFIG_TS" ]; then
+            echo "::error::Add the repository secret ADMIN_CONFIG_TS (the full contents of config.ts)."
+            exit 1
+          fi
+          printf '%s\n' "$ADMIN_CONFIG_TS" > config.ts
+
+      - run: npm ci
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          cd android && ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../thandra-admin.apk
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: thandra-admin-apk
+          path: thandra-admin.apk
+          retention-days: 30

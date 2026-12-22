@@ -15,13 +15,13 @@ export async function exportProfile(b: Booking) {
       .map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td>${esc(v || '—')}</td></tr>`).join('')}</table>`;
 
   const html = `<html><head><meta charset="utf-8"><style>
-    body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #0F172A; font-size: 12px; padding: 12px; }
-    .muted { color: #64748B; } h1 { font-size: 22px; margin: 2px 0 4px; }
-    h3 { font-size: 14px; margin: 20px 0 0; color: #1E3A8A; break-after: avoid; }
+    body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #171717; font-size: 12px; padding: 12px; }
+    .muted { color: #737373; } h1 { font-size: 22px; margin: 2px 0 4px; }
+    h3 { font-size: 14px; margin: 20px 0 0; color: #171717; break-after: avoid; }
     table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-    td, th { padding: 5px 8px; border-bottom: 1px solid #E2E8F0; text-align: left; vertical-align: top; word-break: break-word; }
-    th { color: #64748B; font-size: 10px; text-transform: uppercase; }
-    td.k { width: 32%; color: #64748B; } tr { break-inside: avoid; }
+    td, th { padding: 5px 8px; border-bottom: 1px solid #E5E5E5; text-align: left; vertical-align: top; word-break: break-word; }
+    th { color: #737373; font-size: 10px; text-transform: uppercase; }
+    td.k { width: 32%; color: #737373; } tr { break-inside: avoid; }
   </style></head><body>
     <div class="muted">Thandra Self Drive Cars · Customer profile</div>
     <h1>${esc(f.fullName || 'Customer')}</h1>

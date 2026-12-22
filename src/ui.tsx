@@ -1,15 +1,33 @@
 import React from 'react';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
-  type StyleProp, type TextInputProps, type ViewStyle,
+  ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View,
+  type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
-import { colors, radius } from './theme';
+import { Feather } from '@expo/vector-icons';
+import { colors, font, radius, space, type, type TypeName } from './theme';
 
-type Variant = 'default' | 'primary' | 'danger' | 'ghostDanger';
+export type IconName = React.ComponentProps<typeof Feather>['name'];
 
-export function Button({ title, onPress, variant = 'default', small, disabled, loading, style }: {
+/** Text with the app's type styles. Pick one with `v`. */
+export function Text({ v = 'body', style, ...p }: TextProps & { v?: TypeName }) {
+  return <RNText maxFontSizeMultiplier={1.4} {...p} style={[type[v], style]} />;
+}
+
+export function Icon({ name, size = 18, color = colors.textSecondary }: { name: IconName; size?: number; color?: string }) {
+  return <Feather name={name} size={size} color={color} />;
+}
+
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghostDanger';
+const buttonColors: Record<Variant, { bg: string; border: string; fg: string }> = {
+  primary: { bg: colors.ink, border: colors.ink, fg: colors.onInk },
+  secondary: { bg: colors.surface, border: colors.control, fg: colors.text },
+  danger: { bg: colors.dangerFill, border: colors.dangerFill, fg: '#fff' },
+  ghostDanger: { bg: colors.dangerTint, border: colors.dangerBorder, fg: colors.danger },
+};
+
+export function Button({ title, onPress, variant = 'secondary', small, disabled, loading, icon, style }: {
   title: string; onPress: () => void; variant?: Variant; small?: boolean;
-  disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>;
+  disabled?: boolean; loading?: boolean; icon?: IconName; style?: StyleProp<ViewStyle>;
 }) {
   const v = buttonColors[variant];
   return (
@@ -20,117 +38,163 @@ export function Button({ title, onPress, variant = 'default', small, disabled, l
       style={({ pressed }) => [
         s.btn, small && s.btnSmall,
         { backgroundColor: v.bg, borderColor: v.border },
-        (disabled || loading) && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style,
+        (disabled || loading) && { opacity: 0.5 },
+        pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
+        style,
       ]}
     >
-      {loading ? <ActivityIndicator size="small" color={v.fg} /> : null}
-      <Text style={[s.btnText, small && { fontSize: 13 }, { color: v.fg }]}>{title}</Text>
+      {loading ? <ActivityIndicator size="small" color={v.fg} /> : icon ? <Icon name={icon} size={small ? 16 : 18} color={v.fg} /> : null}
+      <Text v="button" style={[{ color: v.fg, flexShrink: 1, textAlign: 'center' }, small && { fontSize: 14 }]}>{title}</Text>
     </Pressable>
   );
 }
-const buttonColors: Record<Variant, { bg: string; border: string; fg: string }> = {
-  default: { bg: colors.card, border: colors.border, fg: colors.text },
-  primary: { bg: colors.primary, border: colors.primary, fg: '#fff' },
-  danger: { bg: colors.red, border: colors.red, fg: '#fff' },
-  ghostDanger: { bg: colors.card, border: colors.redBorder, fg: colors.red },
-};
+
+/** A 44pt tap target with a line icon. */
+export function IconButton({ name, onPress, label, color = colors.textSecondary }: {
+  name: IconName; onPress: () => void; label: string; color?: string;
+}) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
+      style={({ pressed }) => [s.iconBtn, pressed && { backgroundColor: colors.raised }]}>
+      <Icon name={name} color={color} />
+    </Pressable>
+  );
+}
 
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[s.card, style]}>{children}</View>;
 }
 
 export function Label({ children }: { children: React.ReactNode }) {
-  return <Text style={s.label}>{children}</Text>;
+  return <Text v="caption" style={{ fontFamily: font.medium, marginBottom: space.xs }}>{children}</Text>;
 }
 
-export function Input(props: TextInputProps) {
-  return <TextInput placeholderTextColor={colors.muted} {...props} style={[s.input, props.style]} />;
-}
-
-export function Notice({ children, tone = 'amber' }: { children: React.ReactNode; tone?: 'amber' | 'red' }) {
-  const t = tone === 'red' ? { bg: colors.redBg, fg: colors.red } : { bg: colors.amberBg, fg: colors.amber };
+export function Input({ icon, style, ...props }: TextInputProps & { icon?: IconName }) {
   return (
-    <View style={[s.notice, { backgroundColor: t.bg }]}>
-      <Text style={{ color: t.fg, fontSize: 14 }}>{children}</Text>
+    <View style={s.inputWrap}>
+      {icon ? <Icon name={icon} size={16} color={colors.textMuted} /> : null}
+      <TextInput maxFontSizeMultiplier={1.4} placeholderTextColor={colors.placeholder} {...props} style={[s.input, style]} />
     </View>
   );
 }
 
-export function Badge({ text, tone }: { text: string; tone: 'hub' | 'due' | 'overdue' | 'done' | 'off' }) {
-  const t = {
-    hub: { bg: colors.hubBg, fg: colors.hubText },
-    due: { bg: colors.amberBg, fg: colors.amber },
-    overdue: { bg: colors.redBg, fg: colors.red },
-    done: { bg: colors.greenBg, fg: colors.green },
-    off: { bg: colors.border, fg: colors.muted },
-  }[tone];
+export function Notice({ children, tone = 'amber' }: { children: React.ReactNode; tone?: 'amber' | 'red' }) {
+  const t = tone === 'red'
+    ? { bg: colors.dangerTint, fg: colors.danger, border: colors.dangerBorder }
+    : { bg: colors.amberTint, fg: colors.amber, border: colors.hairline };
   return (
-    <View style={[s.badge, { backgroundColor: t.bg }]}>
-      <Text style={{ color: t.fg, fontSize: tone === 'hub' ? 11 : 12, fontWeight: '700', textTransform: tone === 'hub' ? 'uppercase' : 'none' }}>
-        {text}
-      </Text>
+    <View style={[s.notice, { backgroundColor: t.bg, borderColor: t.border }]}>
+      <Icon name="alert-circle" size={16} color={t.fg} />
+      <Text v="secondary" style={{ color: t.fg, flex: 1 }}>{children}</Text>
     </View>
   );
 }
 
 export function Chip({ title, active, onPress }: { title: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: active ? '#fff' : colors.text }}>{title}</Text>
+    <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: colors.ink, borderColor: colors.ink }]}>
+      <Text v="secondary" style={{ fontFamily: font.medium, color: active ? colors.onInk : colors.textSecondary }}>{title}</Text>
     </Pressable>
   );
 }
 
-export function Empty({ text }: { text: string }) {
-  return <Card><Text style={s.empty}>{text}</Text></Card>;
-}
-
-export function KeyValues({ rows }: { rows: [string, string | undefined | null][] }) {
+/** Three-way switch with a quiet count on each segment. */
+export function Segmented<T extends string>({ options, value, onChange }: {
+  options: { key: T; label: string; count: number }[]; value: T; onChange: (k: T) => void;
+}) {
   return (
-    <View style={s.kv}>
-      {rows.map(([k, v]) => (
-        <View key={k} style={s.kvRow}>
-          <Text style={s.kvKey}>{k}</Text>
-          <Text style={s.kvVal} selectable>{v || '—'}</Text>
-        </View>
-      ))}
+    <View style={s.segmented}>
+      {options.map((o) => {
+        const active = o.key === value;
+        return (
+          <Pressable key={o.key} onPress={() => onChange(o.key)} style={[s.segment, active && s.segmentActive]}>
+            <Text v="secondary" style={{ fontFamily: font.medium, color: active ? colors.text : colors.textMuted }}>{o.label}</Text>
+            <Text v="caption" style={{ fontFamily: font.mono, color: colors.textMuted }}>{o.count}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-export const text = StyleSheet.create({
-  h2: { fontSize: 22, fontWeight: '800', color: colors.text },
-  h3: { fontSize: 16, fontWeight: '700', color: colors.text },
-  sub: { color: colors.muted, fontSize: 14 },
-  muted: { color: colors.muted, fontSize: 13 },
-  bold: { fontWeight: '700', color: colors.text, fontSize: 14 },
-});
+/** The car plate drawn as a plate. It is the one bright object on a booking. */
+export function Plate({ value }: { value?: string }) {
+  if (!value) return null;
+  return (
+    <View style={s.plate}>
+      <Text v="mono" style={{ fontSize: 14, letterSpacing: 1.5, color: colors.plateInk }}>{value.toUpperCase()}</Text>
+    </View>
+  );
+}
+
+/** A small status dot followed by quiet text. */
+export function Status({ text, tone }: { text: string; tone: 'due' | 'overdue' | 'done' | 'off' }) {
+  const c = { due: colors.amber, overdue: colors.danger, done: colors.success, off: colors.textMuted }[tone];
+  const fg = tone === 'overdue' ? colors.danger : tone === 'due' ? colors.amber : colors.textSecondary;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c }} />
+      <Text v="secondary" style={{ color: fg, fontFamily: font.medium }}>{text}</Text>
+    </View>
+  );
+}
+
+export function Empty({ text: message }: { text: string }) {
+  return <Text v="secondary" style={{ textAlign: 'center', paddingVertical: space.xxl * 1.5 }}>{message}</Text>;
+}
+
+/** A titled group of label / value rows on one surface. */
+export function FieldGroup({ title, rows }: { title: string; rows: [string, string | undefined | null, boolean?][] }) {
+  return (
+    <View style={{ marginTop: space.xl }}>
+      <Text v="caption" style={{ fontFamily: font.medium, marginBottom: space.sm }}>{title}</Text>
+      <View style={s.group}>
+        {rows.map(([k, v, mono], i) => (
+          <View key={k} style={[s.field, i > 0 && { borderTopWidth: 1, borderTopColor: colors.hairline }]}>
+            <Text v="caption">{k}</Text>
+            <Text v={mono ? 'mono' : 'body'} selectable>{v || '—'}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 const s = StyleSheet.create({
   btn: {
-    flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.md, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 14,
+    flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center',
+    minHeight: 48, borderRadius: radius.control, borderWidth: 1, paddingHorizontal: space.lg,
   },
-  btnSmall: { paddingVertical: 6, paddingHorizontal: 10 },
-  btnText: { fontSize: 14, fontWeight: '600' },
+  btnSmall: { minHeight: 36, paddingHorizontal: space.md },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
   card: {
-    backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1,
-    borderRadius: radius.lg, padding: 16, marginBottom: 12,
+    backgroundColor: colors.surface, borderColor: colors.hairline, borderWidth: 1,
+    borderRadius: radius.card, padding: space.lg, marginBottom: space.md,
   },
-  label: { fontSize: 12, fontWeight: '700', color: colors.muted, marginBottom: 4 },
-  input: {
-    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: '#fff',
-    color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15,
+  inputWrap: {
+    flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48,
+    borderWidth: 1, borderColor: colors.control, borderRadius: radius.control,
+    backgroundColor: colors.surface, paddingHorizontal: space.md,
   },
-  notice: { borderRadius: radius.md, padding: 12, marginBottom: 12 },
-  badge: { borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
+  input: { flex: 1, ...type.body, paddingVertical: space.md },
+  notice: {
+    flexDirection: 'row', gap: space.sm, alignItems: 'flex-start',
+    borderRadius: radius.control, borderWidth: 1, padding: space.md, marginBottom: space.lg,
+  },
   chip: {
-    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card,
-    paddingHorizontal: 14, paddingVertical: 6,
+    height: 36, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1,
+    borderColor: colors.control, backgroundColor: colors.surface, paddingHorizontal: space.lg,
   },
-  empty: { textAlign: 'center', color: colors.muted, paddingVertical: 24 },
-  kv: { backgroundColor: colors.bg, borderRadius: radius.lg, padding: 16, marginVertical: 12, gap: 10 },
-  kvRow: { gap: 2 },
-  kvKey: { color: colors.muted, fontSize: 12 },
-  kvVal: { color: colors.text, fontWeight: '600', fontSize: 15 },
+  segmented: { flexDirection: 'row', backgroundColor: colors.raised, borderRadius: radius.control, padding: space.xs },
+  segment: {
+    flex: 1, flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center',
+    height: 36, borderRadius: radius.control - space.xs,
+  },
+  segmentActive: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.hairline },
+  plate: {
+    alignSelf: 'flex-start', backgroundColor: colors.plate, borderWidth: 2, borderColor: colors.plateInk,
+    borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 2,
+  },
+  group: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.hairline, borderRadius: radius.control + space.xs, overflow: 'hidden' },
+  field: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
 });

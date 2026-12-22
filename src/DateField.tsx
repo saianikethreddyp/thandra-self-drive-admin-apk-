@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { colors, radius } from './theme';
-import { Label } from './ui';
+import { colors, radius, space } from './theme';
+import { Icon, Label, Text } from './ui';
 import { fmtDate } from './utils';
 
-/** A labelled date picker: native dialog on Android, inline compact picker on iOS. */
-export function DateField({ label, value, onChange, clearable }: {
-  label: string; value: Date | null; onChange: (d: Date | null) => void; clearable?: boolean;
+/** A date picker: native dialog on Android, inline calendar on iOS. `inline` drops the label above and shows it inside. */
+export function DateField({ label, value, onChange, inline, clearable }: {
+  label: string; value: Date | null; onChange: (d: Date | null) => void; inline?: boolean; clearable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const show = () => {
@@ -20,24 +20,28 @@ export function DateField({ label, value, onChange, clearable }: {
   };
   return (
     <View>
-      <Label>{label}</Label>
+      {inline ? null : <Label>{label}</Label>}
       <Pressable
         onPress={show}
+        accessibilityRole="button"
         style={{
-          borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: '#fff',
-          paddingHorizontal: 12, paddingVertical: 11, flexDirection: 'row', justifyContent: 'space-between',
+          minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm,
+          borderWidth: 1, borderColor: colors.control, borderRadius: radius.control,
+          backgroundColor: colors.surface, paddingHorizontal: space.md,
         }}
       >
-        <Text style={{ color: value ? colors.text : colors.muted, fontSize: 15 }}>{value ? fmtDate(value) : 'Any date'}</Text>
+        <Icon name="calendar" size={16} color={colors.textMuted} />
+        <Text style={{ flex: 1, color: value ? colors.text : colors.textMuted }}>
+          {value ? fmtDate(value) : inline ? label : 'Select a date'}
+        </Text>
         {clearable && value ? (
-          <Text onPress={() => onChange(null)} style={{ color: colors.muted, fontSize: 15 }}>✕</Text>
+          <Pressable onPress={() => onChange(null)} hitSlop={12} accessibilityLabel={`Clear ${label}`}>
+            <Icon name="x" size={16} color={colors.textMuted} />
+          </Pressable>
         ) : null}
       </Pressable>
       {Platform.OS === 'ios' && open ? (
-        <DateTimePicker
-          value={value || new Date()} mode="date" display="inline"
-          onChange={(_, d) => { if (d) onChange(d); }}
-        />
+        <DateTimePicker value={value || new Date()} mode="date" display="inline" onChange={(_, d) => { if (d) onChange(d); }} />
       ) : null}
     </View>
   );

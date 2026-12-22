@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { imgbbApiKey } from '../../config';
 import { DateField } from '../DateField';
 import { confirmAction } from '../dialogs';
 import { db } from '../firebase';
-import { colors, radius } from '../theme';
+import { useLayout, CONTENT_MAX } from '../layout';
+import { colors, radius, space } from '../theme';
 import type { Ad } from '../types';
-import { Button, Card, Empty, Input, Label, Notice, text } from '../ui';
+import { Button, Card, Empty, Icon, IconButton, Input, Label, Notice, Text } from '../ui';
 import { errMsg, fmtDate } from '../utils';
 
-const DROP_TEXT = 'Select ad image · recommended 16:9 or 1:1';
-
 export function AdsScreen({ ads }: { ads: Ad[] }) {
+  const { wide, pad } = useLayout();
   const [image, setImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [url, setUrl] = useState('');
   const [unlimited, setUnlimited] = useState(true);
@@ -54,7 +54,7 @@ export function AdsScreen({ ads }: { ads: Ad[] }) {
         storagePath: result.data.delete_url,
       });
       setImage(null); setUrl('');
-      Alert.alert('Ad uploaded successfully.');
+      Alert.alert('Ad uploaded');
     } catch (err) {
       Alert.alert('Upload failed', errMsg(err));
     } finally {
@@ -74,58 +74,85 @@ export function AdsScreen({ ads }: { ads: Ad[] }) {
 
   const sorted = [...ads].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 
-  return (
-    <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <Text style={text.h2}>Ads</Text>
-      <Text style={[text.sub, { marginBottom: 14 }]}>Ads shown to customers in the app before booking.</Text>
+  const header = (
+    <>
+      <Text v="title">Ads</Text>
+      <Text v="secondary" style={{ marginBottom: space.lg }}>Shown to customers in the app before booking</Text>
       {!imgbbApiKey ? (
-        <Notice>No ImgBB API key is set, so new ads can't be uploaded. Get a free key at https://api.imgbb.com/ and put it in imgbbApiKey in config.ts, then rebuild.</Notice>
+        <Notice>No ImgBB API key is set, so new ads can't be uploaded. Get a free key at api.imgbb.com and put it in imgbbApiKey in config.ts, then rebuild.</Notice>
       ) : null}
-
-      <Card>
-        <Text style={[text.h3, { marginBottom: 12 }]}>Create new ad</Text>
-        <Pressable onPress={pick} style={{ borderWidth: 2, borderStyle: 'dashed', borderColor: colors.border, borderRadius: radius.lg, padding: 18, alignItems: 'center' }}>
-          {image ? <Image source={{ uri: image.uri }} style={{ width: '100%', height: 160, borderRadius: radius.md, marginBottom: 8 }} resizeMode="contain" /> : null}
-          <Text style={{ color: colors.primary, fontWeight: '600', textAlign: 'center' }}>
-            {image ? `${image.fileName || 'Selected image'} · tap to change` : DROP_TEXT}
-          </Text>
+    </>
+  );
+  const form = (
+    <Card style={{ gap: space.lg }}>
+        <Text v="heading">New ad</Text>
+        <Pressable onPress={pick} accessibilityRole="button" style={({ pressed }) => ({
+          borderWidth: 1, borderStyle: 'dashed', borderColor: colors.control, borderRadius: radius.control,
+          padding: space.lg, alignItems: 'center', gap: space.sm, backgroundColor: pressed ? colors.raised : colors.surface,
+        })}>
+          {image
+            ? <Image source={{ uri: image.uri }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.sm }} resizeMode="cover" />
+            : <Icon name="image" size={24} color={colors.textMuted} />}
+          <Text v="label">{image ? 'Change image' : 'Select image'}</Text>
+          {!image ? <Text v="caption">16:9 or 1:1 works best</Text> : null}
         </Pressable>
 
-        <View style={{ marginTop: 14 }}>
-          <Label>Target URL (optional)</Label>
-          <Input value={url} onChangeText={setUrl} placeholder="https://..." autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+        <View>
+          <Label>Link (optional)</Label>
+          <Input value={url} onChangeText={setUrl} placeholder="https://" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 14 }}>
-          <Text style={{ fontSize: 14, color: colors.text, flex: 1 }}>Unlimited time (always active)</Text>
-          <Switch value={unlimited} onValueChange={setUnlimited} trackColor={{ true: colors.primary }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+          <View style={{ flex: 1 }}>
+            <Text v="label">Always active</Text>
+            <Text v="caption">Turn off to set a date range</Text>
+          </View>
+          <Switch value={unlimited} onValueChange={setUnlimited} trackColor={{ true: colors.ink, false: colors.control }} />
         </View>
         {!unlimited ? (
-          <View style={{ gap: 12, marginBottom: 14 }}>
+          <View style={{ gap: space.md }}>
             <DateField label="Start date" value={start} onChange={setStart} />
             <DateField label="End date" value={end} onChange={setEnd} />
           </View>
         ) : null}
-        <Button variant="primary" title={uploading ? 'Uploading…' : 'Upload ad'} onPress={upload} loading={uploading} />
+        <Button variant="primary" title={uploading ? 'Uploading' : 'Upload ad'} onPress={upload} loading={uploading} />
       </Card>
-
-      <Text style={[text.h3, { marginVertical: 8 }]}>Manage ads</Text>
-      {sorted.length === 0 ? <Empty text="No ads configured." /> : sorted.map((ad) => (
-        <Card key={ad.id}>
-          <View style={{ flexDirection: 'row', gap: 14 }}>
-            <Image source={{ uri: ad.imageUrl }} style={{ width: 96, height: 64, borderRadius: radius.md, backgroundColor: colors.border }} resizeMode="cover" />
-            <View style={{ flex: 1 }}>
+  );
+  const manage = (
+    <>
+      <Text v="heading" style={{ marginTop: wide ? 0 : space.lg, marginBottom: space.md }}>Manage ads · {sorted.length}</Text>
+      {sorted.length === 0 ? <Empty text="No ads yet" /> : sorted.map((ad) => (
+        <Card key={ad.id} style={{ gap: space.md }}>
+          <View style={{ flexDirection: 'row', gap: space.md }}>
+            <Image source={{ uri: ad.imageUrl }} style={{ width: 96, height: 64, borderRadius: radius.sm, backgroundColor: colors.raised }} resizeMode="cover" />
+            <View style={{ flex: 1, gap: space.xs }}>
               {ad.targetUrl
-                ? <Text style={{ color: colors.primary, fontSize: 13 }} numberOfLines={2} onPress={() => Linking.openURL(ad.targetUrl!).catch(() => {})}>{ad.targetUrl}</Text>
-                : <Text style={text.muted}>No link</Text>}
-              <Text style={text.muted}>{ad.isUnlimited ? 'Unlimited time' : `${fmtDate(ad.startTime)} – ${fmtDate(ad.endTime)}`}</Text>
+                ? <Text v="secondary" style={{ color: colors.text, textDecorationLine: 'underline' }} numberOfLines={2}
+                    onPress={() => Linking.openURL(ad.targetUrl!).catch(() => {})}>{ad.targetUrl}</Text>
+                : <Text v="secondary">No link</Text>}
+              <Text v="caption">{ad.isUnlimited ? 'Always active' : `${fmtDate(ad.startTime)} – ${fmtDate(ad.endTime)}`}</Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            <Button small title={ad.isActive ? '● Active' : '○ Disabled'} onPress={() => toggle(ad)} />
-            <Button small variant="ghostDanger" title="Delete" onPress={() => remove(ad)} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Switch value={!!ad.isActive} onValueChange={() => toggle(ad)} trackColor={{ true: colors.ink, false: colors.control }} />
+              <Text v="secondary">{ad.isActive ? 'Showing' : 'Hidden'}</Text>
+            </View>
+            <IconButton name="trash-2" label="Delete ad" color={colors.textMuted} onPress={() => remove(ad)} />
           </View>
         </Card>
       ))}
+    </>
+  );
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: pad, paddingBottom: space.xxl, width: '100%', maxWidth: wide ? 1100 : CONTENT_MAX, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+      {header}
+      {wide ? (
+        <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' }}>
+          <View style={{ width: 400, maxWidth: '45%' }}>{form}</View>
+          <View style={{ flex: 1 }}>{manage}</View>
+        </View>
+      ) : (<>{form}{manage}</>)}
     </ScrollView>
   );
 }
